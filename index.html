@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 MAMA Advisory Framework (UAT Version)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js for System Tools Mockup -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        .ttb-blue { color: #003366; }
+        .ttb-bg-blue { background-color: #003366; }
+        .ttb-orange { color: #f05a22; }
+        .ttb-bg-orange { background-color: #f05a22; }
+        
+        /* Active States */
+        .active-level { background-color: #003366 !important; color: white !important; transform: scale(1.05); }
+        .active-category { background-color: #f05a22 !important; color: white !important; border: none !important; }
+        .active-sub { background-color: #e2e8f0; border-left: 4px solid #f05a22; font-weight: bold; color: #003366; }
+        
+        /* Loading Animation */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #f05a22;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-out { animation: fadeOut 0.5s forwards; }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+        
+        .fade-in { animation: fadeIn 0.5s forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .content-card { transition: all 0.2s; }
+        .content-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        
+        /* MAMA Icon Styles */
+        .mama-icon {
+            width: 140px;
+            height: 180px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .mama-icon:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .mama-icon-book {
+            position: absolute;
+            width: 100%;
+            height: calc(100% - 40px);
+            background: white;
+            border-radius: 8px 8px 4px 4px;
+            top: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .mama-icon-person {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        .mama-icon-label {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            color: white;
+            padding: 5px;
+        }
+
+        /* Mock Document Styles */
+        .mock-doc-page {
+            background: white;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            min-height: 800px;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            color: #333;
+        }
+        .mock-doc-header { border-bottom: 2px solid #003366; padding-bottom: 10px; margin-bottom: 20px; }
+        .mock-doc-title { font-size: 24px; font-weight: bold; color: #003366; }
+        .mock-doc-subtitle { font-size: 16px; color: #f05a22; font-weight: bold; }
+        .mock-doc-content p { margin-bottom: 15px; line-height: 1.6; }
+        .mock-highlight-box { background: #f0f7ff; border-left: 4px solid #003366; padding: 15px; margin: 15px 0; }
+        
+        /* Menu Grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .menu-card {
+            height: 120px;
+            border-radius: 16px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #f0f0f0;
+        }
+        .menu-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); border-color: #f05a22; }
+        .menu-card i { font-size: 40px; margin-bottom: 15px; }
+        .menu-card-count {
+            position: absolute; top: 10px; right: 10px;
+            background: #f05a22; color: white;
+            font-size: 12px; width: 24px; height: 24px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen overflow-x-hidden">
+
+    <!-- 1. LOADING SCREEN -->
+    <div id="loginOverlay" class="fixed inset-0 bg-gradient-to-br from-blue-900 to-gray-900 z-[100] flex flex-col items-center justify-center text-white">
+        <div id="loadingState" class="flex flex-col items-center">
+            <div class="loader mb-4"></div>
+            <h2 class="text-xl font-bold tracking-widest animate-pulse">CONNECTING MAMA HUB...</h2>
+            <p id="statusMsg" class="mt-4 text-xs text-gray-400">กำลังโหลดข้อมูล UAT Mock Data...</p>
+        </div>
+
+        <!-- Login State -->
+        <div id="loginState" class="hidden flex flex-col items-center w-full max-w-sm px-4">
+            <div class="mb-8 text-center">
+                <h1 class="text-4xl font-bold mb-2">MAMA <span class="text-orange-500">2026</span></h1>
+                <p class="text-gray-300 text-sm">Advisory Framework Portal (UAT)</p>
+            </div>
+            
+            <div class="bg-white/10 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full border border-white/20">
+                <label class="block text-sm font-medium mb-2">Enter Passcode</label>
+                <div class="relative">
+                    <input type="password" id="passcodeInput" 
+                        class="w-full bg-black/30 border border-gray-500 rounded-lg px-4 py-3 text-center text-xl tracking-[0.5em] focus:outline-none focus:border-orange-500 transition text-white"
+                        placeholder="••••" maxlength="10" value="2026">
+                </div>
+                <p class="text-xs text-gray-400 mt-2 text-center">(UAT User: 2026 | Admin: admin2026)</p>
+                
+                <button onclick="attemptLogin()" class="mt-6 w-full ttb-bg-orange hover:bg-orange-600 text-white font-bold py-3 rounded-lg shadow-lg transition transform active:scale-95">
+                    เข้าสู่ระบบ
+                </button>
+                <p id="loginError" class="text-red-400 text-xs text-center mt-3 h-4"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION -->
+    <div id="mainApp" class="hidden">
+        <!-- Navbar -->
+        <nav class="ttb-bg-blue text-white shadow-lg sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <button onclick="goToHome()" class="font-bold text-xl tracking-wide hover:text-orange-300 transition flex items-center gap-2">
+                            <i class="fas fa-shapes text-orange-500"></i> MAMA <span class="text-orange-400">Framework</span>
+                        </button>
+                        <span id="navSubtitle" class="ml-4 text-xs md:text-sm text-gray-300 hidden md:block border-l border-gray-500 pl-3">UAT Environment</span>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div id="userRoleBadge" class="px-3 py-1 rounded-full text-xs font-bold text-white bg-blue-800 border border-blue-600">User Mode</div>
+                        <button onclick="window.location.reload()" class="text-gray-300 hover:text-white ml-2"><i class="fas fa-sign-out-alt"></i></button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- HOME SCREEN -->
+        <div id="homeScreen" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 animate-fade-in">
+            <!-- Banner Area -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="h-48 rounded-2xl overflow-hidden relative shadow-lg group cursor-pointer" onclick="selectMenu('update')">
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-900 to-blue-600 opacity-90"></div>
+                    <div class="absolute inset-0 flex items-center justify-between p-8">
+                        <div class="text-white">
+                            <span class="bg-orange-500 text-xs font-bold px-2 py-1 rounded mb-2 inline-block">CAMPAIGN</span>
+                            <h2 class="text-2xl font-bold mb-1">Tax Season 2025</h2>
+                            <p class="text-blue-100 text-sm">โค้งสุดท้ายลดหย่อนภาษี</p>
+                        </div>
+                        <i class="fas fa-file-invoice-dollar text-6xl text-white opacity-20 group-hover:opacity-40 transition-opacity group-hover:scale-110 duration-300"></i>
+                    </div>
+                </div>
+                <div class="h-48 rounded-2xl overflow-hidden relative shadow-lg group cursor-pointer" onclick="selectMenu('mama')">
+                    <div class="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-500 opacity-90"></div>
+                    <div class="absolute inset-0 flex items-center justify-between p-8">
+                        <div class="text-white">
+                            <span class="bg-blue-800 text-xs font-bold px-2 py-1 rounded mb-2 inline-block">HOT PRODUCT</span>
+                            <h2 class="text-2xl font-bold mb-1">Money Saver 14/6</h2>
+                            <p class="text-orange-100 text-sm">ออมสั้น คุ้มครองยาว การันตีเงินคืน</p>
+                        </div>
+                        <i class="fas fa-piggy-bank text-6xl text-white opacity-20 group-hover:opacity-40 transition-opacity group-hover:scale-110 duration-300"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Menu Grid -->
+            <h3 class="text-xl font-bold ttb-blue mb-4 px-2 border-l-4 border-orange-500 pl-3">Main Menu</h3>
+            <div class="menu-grid">
+                <div onclick="selectMenu('mama')" class="menu-card group">
+                    <i class="fas fa-book ttb-blue group-hover:scale-110 transition-transform"></i>
+                    <div class="menu-card-label mt-2">MAMA Framework</div>
+                    <div class="text-xs text-gray-500 mt-1">Product Knowledge</div>
+                    <div id="mamaCount" class="menu-card-count">3</div>
+                </div>
+                <div onclick="selectMenu('script')" class="menu-card group">
+                    <i class="fas fa-comments ttb-blue group-hover:scale-110 transition-transform"></i>
+                    <div class="menu-card-label mt-2">Script Library</div>
+                    <div class="text-xs text-gray-500 mt-1">Sales & Objections</div>
+                    <div id="scriptCount" class="menu-card-count">5</div>
+                </div>
+                <div onclick="selectMenu('onepage')" class="menu-card group">
+                    <i class="fas fa-file-image ttb-blue group-hover:scale-110 transition-transform"></i>
+                    <div class="menu-card-label mt-2">One Page</div>
+                    <div class="text-xs text-gray-500 mt-1">Sales Sheet</div>
+                    <div id="onepageCount" class="menu-card-count">3</div>
+                </div>
+                <div onclick="selectMenu('system')" class="menu-card group">
+                    <i class="fas fa-laptop-code ttb-blue group-hover:scale-110 transition-transform"></i>
+                    <div class="menu-card-label mt-2">System Tools</div>
+                    <div class="text-xs text-gray-500 mt-1">Calculators & Links</div>
+                    <div id="systemCount" class="menu-card-count">2</div>
+                </div>
+                <div onclick="selectMenu('update')" class="menu-card group">
+                    <i class="fas fa-newspaper ttb-blue group-hover:scale-110 transition-transform"></i>
+                    <div class="menu-card-label mt-2">Update</div>
+                    <div class="text-xs text-gray-500 mt-1">News & Memo</div>
+                    <div id="updateCount" class="menu-card-count">2</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAMA Screen -->
+        <div id="mamaScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold ttb-blue flex items-center">
+                    <i class="fas fa-book mr-3 bg-blue-100 p-2 rounded-lg"></i> MAMA Framework
+                </h1>
+                <button onclick="goToHome()" class="text-gray-600 hover:text-blue-700 font-semibold text-sm">
+                    <i class="fas fa-chevron-left mr-1"></i> Back
+                </button>
+            </div>
+            
+            <!-- Level Selection -->
+            <div class="grid grid-cols-3 gap-4 mb-8">
+                <button onclick="selectMamaLevel('L1')" id="mamaL1" class="relative overflow-hidden py-4 px-4 rounded-xl text-center shadow-sm transition-all duration-300 group bg-white border border-gray-200 hover:border-blue-500">
+                    <div class="absolute top-0 right-0 p-1">
+                        <i class="fas fa-check-circle text-green-500 opacity-0 group-hover:opacity-100 transition"></i>
+                    </div>
+                    <div class="text-3xl mb-2 text-gray-400 group-hover:text-blue-600"><i class="fas fa-seedling"></i></div>
+                    <div class="text-lg font-bold text-gray-800">Foundation</div>
+                    <div class="text-xs text-gray-500">Money Saver 14/6</div>
+                </button>
+                <button onclick="selectMamaLevel('L2')" id="mamaL2" class="relative overflow-hidden py-4 px-4 rounded-xl text-center shadow-sm transition-all duration-300 group bg-white border border-gray-200 hover:border-orange-500">
+                     <div class="text-3xl mb-2 text-gray-400 group-hover:text-orange-500"><i class="fas fa-chart-line"></i></div>
+                    <div class="text-lg font-bold text-gray-800">Analyst</div>
+                    <div class="text-xs text-gray-500">Smart Bonus 10/5</div>
+                </button>
+                <button onclick="selectMamaLevel('L3')" id="mamaL3" class="relative overflow-hidden py-4 px-4 rounded-xl text-center shadow-sm transition-all duration-300 group bg-white border border-gray-200 hover:border-purple-500">
+                     <div class="text-3xl mb-2 text-gray-400 group-hover:text-purple-600"><i class="fas fa-globe"></i></div>
+                    <div class="text-lg font-bold text-gray-800">Consultant</div>
+                    <div class="text-xs text-gray-500">Global Index 15/5</div>
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div id="mamaContentContainer" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 min-h-[400px] flex items-center justify-center">
+                <!-- Dynamic Content Injected Here -->
+            </div>
+        </div>
+
+        <!-- Script Screen -->
+        <div id="scriptScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold ttb-blue flex items-center">
+                    <i class="fas fa-comments mr-3 bg-blue-100 p-2 rounded-lg"></i> Script Library
+                </h1>
+                <button onclick="goToHome()" class="text-gray-600 hover:text-blue-700 font-semibold text-sm">
+                    <i class="fas fa-chevron-left mr-1"></i> Back
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <!-- Sidebar -->
+                <div class="lg:col-span-1 space-y-2">
+                    <button onclick="selectScriptSubCategory('Call')" id="scriptSub_Call" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-colors bg-white hover:bg-gray-50 border border-transparent hover:border-blue-200">
+                        <span><i class="fas fa-phone-alt mr-2 w-6 text-center"></i> Opening Hooks</span>
+                        <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">2</span>
+                    </button>
+                    <button onclick="selectScriptSubCategory('Counter')" id="scriptSub_Counter" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-colors bg-white hover:bg-gray-50 border border-transparent hover:border-blue-200">
+                        <span><i class="fas fa-store mr-2 w-6 text-center"></i> Counter Service</span>
+                        <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">2</span>
+                    </button>
+                    <button onclick="selectScriptSubCategory('Objection')" id="scriptSub_Objection" class="w-full text-left px-4 py-3 rounded-lg flex items-center justify-between transition-colors bg-white hover:bg-gray-50 border border-transparent hover:border-blue-200">
+                        <span><i class="fas fa-shield-alt mr-2 w-6 text-center"></i> Objection Handling</span>
+                        <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">3</span>
+                    </button>
+                </div>
+
+                <!-- Main Content -->
+                <div class="lg:col-span-3">
+                    <div id="scriptContentList" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Cards -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- One Page Screen -->
+        <div id="onepageScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+             <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold ttb-blue flex items-center">
+                    <i class="fas fa-file-image mr-3 bg-blue-100 p-2 rounded-lg"></i> One Page Sales Sheet
+                </h1>
+                <button onclick="goToHome()" class="text-gray-600 hover:text-blue-700 font-semibold text-sm">
+                    <i class="fas fa-chevron-left mr-1"></i> Back
+                </button>
+            </div>
+            <div id="onepageContentList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20"></div>
+        </div>
+
+        <!-- System Screen -->
+        <div id="systemScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold ttb-blue flex items-center">
+                    <i class="fas fa-laptop-code mr-3 bg-blue-100 p-2 rounded-lg"></i> System Tools
+                </h1>
+                <button onclick="goToHome()" class="text-gray-600 hover:text-blue-700 font-semibold text-sm">
+                    <i class="fas fa-chevron-left mr-1"></i> Back
+                </button>
+            </div>
+            <div id="systemContentList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20"></div>
+        </div>
+
+        <!-- Update Screen -->
+        <div id="updateScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+             <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold ttb-blue flex items-center">
+                    <i class="fas fa-newspaper mr-3 bg-blue-100 p-2 rounded-lg"></i> Latest Updates
+                </h1>
+                <button onclick="goToHome()" class="text-gray-600 hover:text-blue-700 font-semibold text-sm">
+                    <i class="fas fa-chevron-left mr-1"></i> Back
+                </button>
+            </div>
+            <div id="updateListCover" class="grid grid-cols-1 gap-6 pb-20 max-w-4xl mx-auto"></div>
+        </div>
+    </div>
+
+    <!-- 3. VIEWER MODAL (ENHANCED FOR MOCK DOCS) -->
+    <div id="viewerModal" class="fixed inset-0 bg-black/90 z-[110] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-gray-100 rounded-xl w-full max-w-5xl h-[90vh] flex flex-col relative shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="p-4 border-b flex justify-between items-center bg-white z-10 shadow-sm">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-red-100 rounded flex items-center justify-center mr-3 text-red-600">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <div>
+                        <h3 id="viewerTitle" class="font-bold text-lg ttb-blue truncate max-w-md">Document Viewer</h3>
+                        <p class="text-xs text-gray-500">MAMA Hub Secure Viewer</p>
+                    </div>
+                </div>
+                <div class="flex space-x-2">
+                    <button class="bg-gray-200 text-gray-600 px-3 py-1 rounded text-sm hover:bg-gray-300 transition" onclick="alert('Print simulation started...')"><i class="fas fa-print mr-1"></i> Print</button>
+                    <button onclick="closeViewerModal()" class="text-gray-400 hover:text-red-500 text-2xl ml-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50 transition">&times;</button>
+                </div>
+            </div>
+            
+            <!-- Body -->
+            <div id="viewerBody" class="flex-1 overflow-y-auto p-8 flex justify-center bg-gray-200">
+                <!-- Mock Document Content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA MOCKUP (Extracted from PDFs) ---
+        const mockData = {
+            mama: [
+                { 
+                    id: 'm1', level: 'L1', title: 'ttb money saver 14/6', 
+                    desc: 'นักออมสาย Classic เน้นความชัดเจน การันตีทุกบาท ไม่ต้องลุ้น',
+                    icon: 'fa-piggy-bank', color: 'blue',
+                    content: `
+                        <div class="mock-doc-page">
+                            <div class="mock-doc-header">
+                                <div class="mock-doc-title">ttb money saver 14/6</div>
+                                <div class="mock-doc-subtitle">นักออมสาย Classic | เหมาะกับวัยเริ่มทำงาน</div>
+                            </div>
+                            <div class="mock-doc-content">
+                                <p><strong>ทำไมต้อง "ประกันสะสมทรัพย์" ตอนนี้?</strong></p>
+                                <ul>
+                                    <li>ฤดูกาลลดหย่อนภาษี: ช่วงโค้งสุดท้ายของปี</li>
+                                    <li>ตลาดทุนผันผวน: ต้องการสินทรัพย์ปลอดภัย (Safe Haven)</li>
+                                    <li>ดอกเบี้ยเงินฝากต่ำ: มองหาผลตอบแทนที่การันตี</li>
+                                </ul>
+                                <div class="mock-highlight-box">
+                                    <h3 class="text-lg font-bold text-blue-800">จุดเด่นผลิตภัณฑ์</h3>
+                                    <ul class="list-disc pl-5 mt-2">
+                                        <li><strong>ชำระเบี้ย:</strong> 6 ปี | <strong>คุ้มครอง:</strong> 14 ปี</li>
+                                        <li><strong>รับเงินคืนการันตี (ปี 1-6):</strong> 2% ของทุนประกัน</li>
+                                        <li><strong>รับเงินคืนการันตี (ปี 7-13):</strong> 4% ของทุนประกัน</li>
+                                        <li><strong>ครบสัญญา:</strong> รับ 654% ของทุนประกัน</li>
+                                    </ul>
+                                </div>
+                                <p><strong>เหมาะกับใคร?</strong><br>คนที่ชอบความแน่นอน (Conservative) ต้องการ "บันไดก้าวแรก" ในการออม เห็นตัวเลขชัดเจน ไม่ต้องลุ้น</p>
+                            </div>
+                        </div>
+                    `
+                },
+                { 
+                    id: 'm2', level: 'L2', title: 'ttb smart bonus 10/5', 
+                    desc: 'นักออมสาย Hybrid ออมสั้น ได้ลุ้นปันผล',
+                    icon: 'fa-chart-pie', color: 'orange',
+                    content: `
+                        <div class="mock-doc-page">
+                            <div class="mock-doc-header">
+                                <div class="mock-doc-title">ttb smart bonus 10/5</div>
+                                <div class="mock-doc-subtitle">นักออมสาย Hybrid | ออมสั้น จบไว</div>
+                            </div>
+                            <div class="mock-doc-content">
+                                <p><strong>Concept:</strong> ออมสั้นที่สุดเพียง 10 ปี พร้อมรับผลตอบแทนการันตีขั้นต่ำ และ "ได้ลุ้น" เงินปันผล (Bonus) เพิ่มเติม</p>
+                                <div class="mock-highlight-box">
+                                    <h3 class="text-lg font-bold text-orange-800">ผลประโยชน์</h3>
+                                    <ul class="list-disc pl-5 mt-2">
+                                        <li><strong>ชำระเบี้ย:</strong> 5 ปี | <strong>คุ้มครอง:</strong> 10 ปี</li>
+                                        <li><strong>เงินคืนการันตี (ปี 2,4,6,8):</strong> 1% ของทุน</li>
+                                        <li><strong>ครบกำหนดสัญญา:</strong> 511% ของทุน</li>
+                                        <li><strong>โอกาสรับเงินปันผล:</strong> จากการลงทุน (Upside)</li>
+                                    </ul>
+                                </div>
+                                <p><strong>Value Proposition:</strong> "แผนแบบสมดุล ใช้ระยะเวลาชำระเบี้ยเพียง 5 ปี รอรับผลประโยชน์รวม 10 ปี สมัครง่าย ไม่ต้องตรวจสุขภาพ"</p>
+                            </div>
+                        </div>
+                    `
+                },
+                { 
+                    id: 'm3', level: 'L3', title: 'ttb global index 15/5', 
+                    desc: 'นักลงทุนสาย Safe การันตีเงินต้น 100% โอกาสรับผลตอบแทนระดับโลก',
+                    icon: 'fa-globe-asia', color: 'purple',
+                    content: `
+                        <div class="mock-doc-page">
+                            <div class="mock-doc-header">
+                                <div class="mock-doc-title">ttb global index 15/5</div>
+                                <div class="mock-doc-subtitle">นักลงทุนสาย Safe | การันตีเงินต้น + Index Link</div>
+                            </div>
+                            <div class="mock-doc-content">
+                                <p><strong>Concept:</strong> ตอบโจทย์ตลาดผันผวน "การันตีเงินต้น 100%" (เบี้ยฯ คืนครบ) และเปิดโอกาสรับผลตอบแทนสูงจากดัชนีหุ้นโลก</p>
+                                <div class="mock-highlight-box">
+                                    <h3 class="text-lg font-bold text-purple-800">Key Highlights</h3>
+                                    <ul class="list-disc pl-5 mt-2">
+                                        <li><strong>ชำระเบี้ย 5 ปี</strong> คุ้มครอง 15 ปี</li>
+                                        <li><strong>100% Guarantee:</strong> การันตีเบี้ยฯ คืนครบเมื่อครบสัญญา</li>
+                                        <li><strong>Upside Potential:</strong> ลุ้นปันผลอิงดัชนี Global Index</li>
+                                        <li><strong>Tax Deduction:</strong> ลดหย่อนภาษีได้</li>
+                                    </ul>
+                                </div>
+                                <p><strong>Script Idea:</strong> "สำหรับคนที่อยากลงทุนแต่ไม่อยากเสี่ยง แผนนี้คือคำตอบครับ ได้ทั้งความอุ่นใจและโอกาสสร้างผลตอบแทน"</p>
+                            </div>
+                        </div>
+                    `
+                }
+            ],
+            script: [
+                { 
+                    id: 's1', subCategory: 'Call', title: 'The Tax Hook (เปิดการขายด้วยภาษี)', 
+                    content: `**แนวทางที่ 1: อัปเดตข้อมูล**\n"ขออนุญาตอัปเดตข้อมูลที่อยู่ให้เป็นปัจจุบันครับ เอกสารสำคัญช่วงต้นปีเช่น หนังสือรับรองดอกเบี้ย จะได้ส่งไม่ตกหล่น... ว่าแต่ปีนี้ได้เตรียมวางแผนลดหย่อนภาษีไว้หรือยังครับ?"\n\n**แนวทางที่ 2: ถามประสบการณ์**\n"จะสิ้นปีแล้ว ยื่นภาษีของปีที่แล้วเรียบร้อยดีไหมครับ? สำหรับปีนี้ได้มองหาตัวช่วยประหยัดภาษีเพิ่มเติมไว้บ้างหรือยัง?"`
+                },
+                { 
+                    id: 's2', subCategory: 'Call', title: 'High Interest Hook (ยิ้มรับดอกเบี้ยสูง)', 
+                    content: `**SITUATION:**\n"ปัจจุบันบัญชีของท่านเป็นบัญชีออมทรัพย์ ได้ดอกเบี้ย X% แต่ตรงนี้ครับ... เงินจำนวนนี้ถูกหักภาษีไป 15% ตามเงื่อนไขสรรพากร น่าเสียดายนะครับ"\n\n**THE OFFER:**\n"จริงๆ แล้วมีวิธีทำให้คุณได้รับผลตอบแทน 'สุทธิ' ที่มากขึ้น โดยแทบไม่ต้องเสี่ยงขาดทุนเลย ขออนุญาตอธิบายเพิ่มเติมนะครับ เราจะใช้ประกันระยะสั้นเป็นกุญแจ 'ปลดล็อก' ดอกเบี้ยพิเศษ"`
+                },
+                { 
+                    id: 's3', subCategory: 'Objection', title: 'Handling: "10 ปีนานเกินไป"', 
+                    content: `**ข้อโต้แย้ง:** "10 ปีนานเกินไป จ่ายไม่ไหวหรอก"\n\n**การตอบ (Reframe):**\n"เข้าใจเลยครับพี่ แต่ข้อดีของตัวนี้คือเรา **จ่ายสั้นแค่ 4 ปี** เองครับพี่ ช่วงที่เหลือคือให้เงินทำงานให้เรา และระหว่างทางยังได้ **เงินคืนทุกปี** อีกด้วยครับ เหมือนเราปลูกต้นไม้แค่ 4 ปี แต่เก็บผลกินยาวๆ ถึง 10 ปีเลยครับ"`
+                },
+                { 
+                    id: 's4', subCategory: 'Objection', title: 'Handling: "ผลตอบแทนน้อย / ภาษีเต็มแล้ว"', 
+                    content: `**กรณีบ่นว่าผลตอบแทนน้อย:**\n"ถูกต้องครับ ตัวนี้อาจจะไม่ใช่ตัวที่ทำกำไรหวือหวาที่สุด แต่จุดแข็งคือ **การันตี 100%** ในช่วงตลาดผันผวนแบบนี้ครับ ไม่ต้องลุ้น เงินต้นอยู่ครบแน่นอน"\n\n**กรณีภาษีเต็มแล้ว:**\n"โอเคครับพี่ งั้นเรามองข้ามเรื่องภาษีไปก่อน ตัวนี้จริงๆ แล้วเหมาะมากสำหรับการ **พักเงิน** ระยะกลางครับ เพราะได้ผลตอบแทนชัดเจน ดีกว่าทิ้งเงินไว้เฉยๆ ครับ"`
+                },
+                { 
+                     id: 's5', subCategory: 'Counter', title: 'ttb e-tax saver 10/4 Pitch',
+                     content: `**Product Logic:**\n"จ่ายสั้น 4 ปี คุ้มครอง 10 ปี ครบกำหนดรับ 404%\nไม่ต้องตรวจสุขภาพ และมีเงินคืน 4% ทุกสิ้นปี (ปี 1-9)"\n\n**Closing:**\n"โปรโมชั่นช่วงนี้ ถ้าเบี้ย 100k ได้ Cash Back 6% และลดหย่อนภาษีได้สูงสุด 1 แสนบาทครับ"`
+                }
+            ],
+            onepage: [
+                { id: 'o1', title: 'Summary: Money Saver 14/6', image: 'https://placehold.co/600x800/003366/FFFFFF?text=Money+Saver+14/6+Highlights', type: 'image' },
+                { id: 'o2', title: 'Summary: Smart Bonus 10/5', image: 'https://placehold.co/600x800/F05A22/FFFFFF?text=Smart+Bonus+10/5+Highlights', type: 'image' },
+                { id: 'o3', title: 'Overview: Key Highlight & Insights', image: 'https://placehold.co/600x800/4B0082/FFFFFF?text=Product+Comparison+Table', type: 'image' }
+            ],
+            system: [
+                { id: 'sys1', title: 'Tax Calculator Simulator', url: '#', image: 'https://placehold.co/400x250/28a745/FFFFFF?text=Tax+Calculator' },
+                { id: 'sys2', title: 'E-Brochure Library', url: '#', image: 'https://placehold.co/400x250/17a2b8/FFFFFF?text=E-Brochure' }
+            ],
+            update: [
+                { 
+                    id: 'u1', topic: 'ด่วน! โค้งสุดท้ายแคมเปญดอกเบี้ยสูง', 
+                    cover: 'https://placehold.co/800x400/e03131/FFFFFF?text=Campaign+Ending+Soon',
+                    detail: 'แคมเปญ "ยิ้มรับ ดอกเบี้ยสูง" จะหมดเขตในวันที่ 15 มกราคม 2568 นี้! \n\nในภาวะดอกเบี้ยขาลงแบบนี้ โอกาสแบบนี้ไม่ได้มีบ่อยๆ รีบนำเสนอลูกค้าเพื่อล็อคดอกเบี้ยสูงทันที',
+                    date: '2026-01-08'
+                },
+                { 
+                    id: 'u2', topic: 'Tax Season Checklist', 
+                    cover: 'https://placehold.co/800x400/003366/FFFFFF?text=Tax+Planning+2025',
+                    detail: 'เตรียมความพร้อมช่วงภาษี: \n1. ตรวจสอบสิทธิ์ลดหย่อนลูกค้า \n2. แนะนำ ttb e-tax saver 10/4 สำหรับผู้ต้องการลดหย่อนเร่งด่วน \n3. เน้นย้ำ Cash Back 6% สำหรับเบี้ย 100,000 บาท',
+                    date: '2026-01-02'
+                }
+            ]
+        };
+
+        // --- APP LOGIC ---
+        let currentState = { screen: 'home', mamaLevel: 'L1', scriptCategory: 'Call' };
+
+        // Initialization
+        window.onload = function() {
+            setTimeout(() => {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('loginState').classList.remove('hidden');
+            }, 1500);
+        };
+
+        function attemptLogin() {
+            const pass = document.getElementById('passcodeInput').value;
+            if (pass === '2026' || pass === 'admin2026') {
+                document.getElementById('loginOverlay').classList.add('fade-out');
+                setTimeout(() => {
+                    document.getElementById('loginOverlay').classList.add('hidden');
+                    document.getElementById('mainApp').classList.remove('hidden');
+                    // Mock Login Success
+                    const role = pass === 'admin2026' ? 'Admin Mode' : 'User Mode';
+                    const color = pass === 'admin2026' ? 'bg-red-600' : 'bg-blue-800';
+                    const badge = document.getElementById('userRoleBadge');
+                    badge.innerText = role;
+                    badge.className = `px-3 py-1 rounded-full text-xs font-bold text-white ${color}`;
+                }, 500);
+            } else {
+                document.getElementById('loginError').innerText = 'รหัสผ่านไม่ถูกต้อง (Try: 2026)';
+            }
+        }
+
+        function goToHome() {
+            hideAllScreens();
+            document.getElementById('homeScreen').classList.remove('hidden');
+        }
+
+        function selectMenu(menu) {
+            hideAllScreens();
+            document.getElementById(`${menu}Screen`).classList.remove('hidden');
+            
+            if (menu === 'mama') selectMamaLevel('L1');
+            if (menu === 'script') selectScriptSubCategory('Call');
+            if (menu === 'onepage') renderOnePage();
+            if (menu === 'system') renderSystem();
+            if (menu === 'update') renderUpdate();
+        }
+
+        function hideAllScreens() {
+            ['home', 'mama', 'script', 'onepage', 'system', 'update'].forEach(id => {
+                const el = document.getElementById(`${id}Screen`);
+                if(el) el.classList.add('hidden');
+            });
+        }
+
+        // --- MAMA LOGIC ---
+        function selectMamaLevel(level) {
+            currentState.mamaLevel = level;
+            // Update Buttons
+            ['L1', 'L2', 'L3'].forEach(l => {
+                const btn = document.getElementById(`mama${l}`);
+                if (l === level) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-blue-500', 'bg-blue-50');
+                    btn.classList.remove('bg-white');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-blue-500', 'bg-blue-50');
+                    btn.classList.add('bg-white');
+                }
+            });
+
+            // Render Content
+            const data = mockData.mama.find(m => m.level === level);
+            const container = document.getElementById('mamaContentContainer');
+            
+            container.innerHTML = `
+                <div class="text-center animate-fade-in w-full">
+                    <div class="inline-block p-6 rounded-full bg-${data.color}-100 text-${data.color}-600 mb-6 shadow-sm">
+                        <i class="fas ${data.icon} text-6xl"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">${data.title}</h2>
+                    <p class="text-gray-500 mb-8 text-lg max-w-2xl mx-auto">${data.desc}</p>
+                    
+                    <button onclick="openMockDoc('mama', '${data.id}')" class="px-8 py-3 bg-${data.color === 'orange' ? 'orange-500' : 'blue-900'} hover:opacity-90 text-white rounded-lg font-bold shadow-lg transform transition hover:scale-105 flex items-center justify-center mx-auto">
+                        <i class="fas fa-file-pdf mr-2"></i> View Full Details
+                    </button>
+                </div>
+            `;
+        }
+
+        // --- SCRIPT LOGIC ---
+        function selectScriptSubCategory(sub) {
+            currentState.scriptCategory = sub;
+            // Update Sidebar
+            ['Call', 'Counter', 'Objection'].forEach(s => {
+                const btn = document.getElementById(`scriptSub_${s}`);
+                if (s === sub) {
+                    btn.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-700', 'active-sub');
+                    btn.classList.remove('border-transparent');
+                } else {
+                    btn.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-700', 'active-sub');
+                    btn.classList.add('border-transparent');
+                }
+            });
+
+            // Render Cards
+            const list = document.getElementById('scriptContentList');
+            list.innerHTML = '';
+            
+            const scripts = mockData.script.filter(s => s.subCategory === sub);
+            scripts.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition cursor-pointer group";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-blue-100 rounded-lg text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
+                            <i class="fas fa-quote-right text-xl"></i>
+                        </div>
+                        <span class="text-xs text-gray-400">Script ID: ${item.id}</span>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">${item.title}</h3>
+                    <p class="text-gray-500 text-sm line-clamp-3 mb-4">${item.content.replace(/\*\*/g, '')}</p>
+                    <button class="text-blue-600 text-sm font-semibold group-hover:underline">Read Script <i class="fas fa-arrow-right ml-1"></i></button>
+                `;
+                card.onclick = () => openMockDoc('script', item.id);
+                list.appendChild(card);
+            });
+        }
+
+        // --- ONE PAGE LOGIC ---
+        function renderOnePage() {
+            const list = document.getElementById('onepageContentList');
+            list.innerHTML = '';
+            mockData.onepage.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition cursor-pointer";
+                card.innerHTML = `
+                    <div class="h-48 bg-gray-200 relative">
+                        <img src="${item.image}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black/10 hover:bg-black/0 transition"></div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-gray-800">${item.title}</h3>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">Image/PDF</span>
+                            <button class="text-orange-500 hover:text-orange-600"><i class="fas fa-download"></i></button>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openMockDoc('onepage', item.id);
+                list.appendChild(card);
+            });
+        }
+
+        // --- SYSTEM LOGIC ---
+        function renderSystem() {
+            const list = document.getElementById('systemContentList');
+            list.innerHTML = '';
+            mockData.system.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition cursor-pointer group";
+                card.innerHTML = `
+                    <div class="h-40 bg-gray-100 relative overflow-hidden">
+                        <img src="${item.image}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-gray-800 group-hover:text-blue-600 transition">${item.title}</h3>
+                        <div class="mt-2 text-xs text-gray-400 flex items-center">
+                            <i class="fas fa-external-link-alt mr-1"></i> External Tool
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => alert(`Simulating navigation to: ${item.title}`);
+                list.appendChild(card);
+            });
+        }
+
+        // --- UPDATE LOGIC ---
+        function renderUpdate() {
+            const list = document.getElementById('updateListCover');
+            list.innerHTML = '';
+            mockData.update.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6 hover:shadow-lg transition";
+                card.innerHTML = `
+                    <div class="md:flex">
+                        <div class="md:w-1/3 h-48 md:h-auto relative">
+                            <img src="${item.cover}" class="w-full h-full object-cover absolute inset-0">
+                        </div>
+                        <div class="p-6 md:w-2/3">
+                            <div class="flex items-center mb-2">
+                                <span class="bg-red-100 text-red-600 text-xs font-bold px-2 py-1 rounded uppercase">Important</span>
+                                <span class="text-gray-400 text-xs ml-3">${item.date}</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">${item.topic}</h3>
+                            <p class="text-gray-600 text-sm line-clamp-2 mb-4">${item.detail}</p>
+                            <button class="text-blue-600 font-semibold text-sm hover:underline" onclick="alert('${item.detail.replace(/\n/g, ' ')}')">Read More</button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // --- VIEWER FUNCTION (THE CORE UPDATE) ---
+        function openMockDoc(type, id) {
+            const modal = document.getElementById('viewerModal');
+            const body = document.getElementById('viewerBody');
+            const title = document.getElementById('viewerTitle');
+            
+            let content = '';
+            
+            if (type === 'mama') {
+                const item = mockData.mama.find(m => m.id === id);
+                title.innerText = item.title;
+                content = item.content; // Use HTML Content
+            } else if (type === 'script') {
+                const item = mockData.script.find(s => s.id === id);
+                title.innerText = "Script: " + item.title;
+                // Convert Markdown-ish text to HTML
+                const formattedContent = item.content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>');
+                
+                content = `
+                    <div class="mock-doc-page">
+                        <div class="mock-doc-header">
+                            <div class="mock-doc-title text-2xl mb-2"><i class="fas fa-comment-dots text-blue-500 mr-2"></i>${item.title}</div>
+                            <div class="text-gray-500">Script ID: ${item.id} | Category: ${item.subCategory}</div>
+                        </div>
+                        <div class="mock-doc-content text-lg leading-relaxed">
+                            ${formattedContent}
+                        </div>
+                        <div class="mt-8 pt-4 border-t border-gray-200 text-center text-sm text-gray-400">
+                            - End of Script -
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'onepage') {
+                const item = mockData.onepage.find(o => o.id === id);
+                title.innerText = item.title;
+                content = `
+                    <div class="w-full h-full flex items-center justify-center bg-gray-800 rounded-lg p-4">
+                        <img src="${item.image}" class="max-w-full max-h-full shadow-2xl">
+                    </div>
+                `;
+            }
+
+            body.innerHTML = content;
+            modal.classList.remove('hidden');
+        }
+
+        function closeViewerModal() {
+            document.getElementById('viewerModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
+
